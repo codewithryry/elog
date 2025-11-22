@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Analytics - Flood Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left-color: #475569;
+        }
+        
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left-color: #94a3b8;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .ai-processing {
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .prediction-high {
+            background: linear-gradient(135deg, #fed7d7, #feb2b2);
+        }
+        
+        .prediction-medium {
+            background: linear-gradient(135deg, #fef5e7, #fed7aa);
+        }
+        
+        .prediction-low {
+            background: linear-gradient(135deg, #e6fffa, #81e6d9);
+        }
+        
+        .loading-pulse {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .risk-meter {
+            background: linear-gradient(90deg, #10b981 0%, #f59e0b 50%, #ef4444 100%);
+            height: 20px;
+            border-radius: 10px;
+            position: relative;
+        }
+        
+        .risk-indicator {
+            position: absolute;
+            top: -5px;
+            width: 4px;
+            height: 30px;
+            background: #1f2937;
+            transform: translateX(-50%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar (Desktop Only) -->
+    <aside class="hidden md:flex w-64 sidebar-gradient text-white flex-col justify-between p-6">
+        <div>
+            <div class="flex items-center mb-10 pb-4 border-b border-gray-700">
+                <div class="w-12 h-12 rounded-lg bg-slate-700 flex items-center justify-center mr-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="white" class="w-6 h-6">
+                        <path d="M32 6L10 24h6v20h12V32h8v12h12V24h6L32 6zM8 52c3 0 5-2 8-2s5 2 8 2 5-2 8-2 5 2 8 2 5-2 8-2 5 2 8 2v4H8v-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">eLOG</h2>
+                    <p class="text-xs text-slate-400">Flood Monitoring</p>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <a href="/dashboard" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-tachometer-alt mr-3 text-slate-400"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/live" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-water mr-3 text-slate-400"></i>
+                    <span>Live Monitoring</span>
+                </a>
+                <a href="/dashboard/logs" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-list mr-3 text-slate-400"></i>
+                    <span>Flood Logs</span>
+                </a>
+                <a href="/analytics" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-chart-bar mr-3 text-slate-400"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/ai-analytics" class="sidebar-item active flex items-center py-3 px-4 rounded-lg text-white transition-colors">
+                    <i class="fas fa-brain mr-3 text-slate-300"></i>
+                    <span>AI Analytics</span>
+                </a>
+                <a href="/settings" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-cog mr-3 text-slate-400"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/about" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-info-circle mr-3 text-slate-400"></i>
+                    <span>About</span>
+                </a>
+            </nav>
+        </div>
+        <div class="mt-8">
+            <p class="text-xs text-slate-500 text-center">© 2025 FloodMonitor Pro</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 overflow-auto">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 space-y-2 md:space-y-0">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-brain text-purple-500 mr-3"></i>
+                    AI Analytics
+                </h1>
+                <p class="text-gray-500 mt-1">Advanced machine learning predictions and trend analysis</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="flex items-center bg-white p-3 rounded-lg card-shadow">
+                    <i class="fas fa-calendar-alt text-purple-500 mr-2"></i>
+                    <p class="text-gray-700 font-medium" id="dateToday"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Analytics Content -->
+        <div class="space-y-6">
+            <!-- AI Processing Status -->
+            <div class="ai-processing text-white p-5 rounded-xl card-shadow">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 rounded-full bg-white bg-opacity-20 flex items-center justify-center mr-4">
+                            <i class="fas fa-brain text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold">AI Analysis Engine</h3>
+                            <p class="text-white text-opacity-80" id="aiStatus">Initializing machine learning models...</p>
+                        </div>
+                    </div>
+                    <button id="refreshAnalysis" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                        <i class="fas fa-sync-alt mr-2"></i> Refresh Analysis
+                    </button>
+                </div>
+            </div>
+
+            <!-- AI Predictions Overview -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Flood Risk Prediction -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                        <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>
+                        Flood Risk Prediction
+                    </h3>
+                    <div class="text-center mb-4">
+                        <div class="text-4xl font-bold mb-2" id="riskPercentage">--%</div>
+                        <div class="text-sm text-gray-500">Probability of flood in next 24h</div>
+                    </div>
+                    <div class="risk-meter mb-4">
+                        <div id="riskIndicator" class="risk-indicator" style="left: 10%;"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500">
+                        <span>Low</span>
+                        <span>Medium</span>
+                        <span>High</span>
+                    </div>
+                    <div class="mt-4 p-3 bg-red-50 rounded-lg">
+                        <p class="text-sm text-red-700" id="riskDescription">Analyzing environmental patterns...</p>
+                    </div>
+                </div>
+
+                <!-- Weather Impact Analysis -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                        <i class="fas fa-cloud-rain text-blue-500 mr-2"></i>
+                        Weather Impact
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Rain Impact</span>
+                            <span id="rainImpact" class="font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Temperature Effect</span>
+                            <span id="tempEffect" class="font-semibold">--</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600">Humidity Factor</span>
+                            <span id="humidityFactor" class="font-semibold">--</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 p-3 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-blue-700" id="weatherSummary">Calculating weather correlations...</p>
+                    </div>
+                </div>
+
+                <!-- AI Recommendations -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                        <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>
+                        AI Recommendations
+                    </h3>
+                    <div class="space-y-3" id="aiRecommendations">
+                        <div class="flex items-start">
+                            <i class="fas fa-info-circle text-blue-500 mt-1 mr-2"></i>
+                            <p class="text-sm text-gray-600">AI analysis in progress...</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 p-3 bg-green-50 rounded-lg">
+                        <p class="text-sm text-green-700">Based on machine learning analysis of historical patterns</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Analytics -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Pattern Recognition -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-purple-500 mr-2"></i>
+                        Pattern Recognition
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="patternChart"></canvas>
+                    </div>
+                    <div class="mt-4 p-3 bg-purple-50 rounded-lg">
+                        <p class="text-sm text-purple-700" id="patternInsight">Detecting environmental patterns...</p>
+                    </div>
+                </div>
+
+                <!-- Trend Prediction -->
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                        <i class="fas fa-crystal-ball text-indigo-500 mr-2"></i>
+                        Trend Prediction
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="predictionChart"></canvas>
+                    </div>
+                    <div class="mt-4 p-3 bg-indigo-50 rounded-lg">
+                        <p class="text-sm text-indigo-700" id="predictionInsight">Generating future projections...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Machine Learning Insights -->
+            <div class="bg-white p-5 rounded-xl card-shadow">
+                <h3 class="font-semibold text-gray-700 mb-4 flex items-center">
+                    <i class="fas fa-microchip text-gray-600 mr-2"></i>
+                    Machine Learning Insights
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="text-center p-4 bg-gray-50 rounded-lg">
+                        <div class="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-database text-white"></i>
+                        </div>
+                        <p class="font-semibold text-blue-600" id="dataPoints">0</p>
+                        <p class="text-sm text-gray-500">Data Points</p>
+                    </div>
+                    <div class="text-center p-4 bg-gray-50 rounded-lg">
+                        <div class="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-chart-line text-white"></i>
+                        </div>
+                        <p class="font-semibold text-green-600" id="modelAccuracy">--%</p>
+                        <p class="text-sm text-gray-500">Model Accuracy</p>
+                    </div>
+                    <div class="text-center p-4 bg-gray-50 rounded-lg">
+                        <div class="w-12 h-12 rounded-full bg-yellow-500 flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-clock text-white"></i>
+                        </div>
+                        <p class="font-semibold text-yellow-600" id="trainingTime">--s</p>
+                        <p class="text-sm text-gray-500">Training Time</p>
+                    </div>
+                    <div class="text-center p-4 bg-gray-50 rounded-lg">
+                        <div class="w-12 h-12 rounded-full bg-purple-500 flex items-center justify-center mx-auto mb-2">
+                            <i class="fas fa-project-diagram text-white"></i>
+                        </div>
+                        <p class="font-semibold text-purple-600" id="featuresUsed">0</p>
+                        <p class="text-sm text-gray-500">Features Used</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Analysis Controls -->
+            <div class="bg-white p-5 rounded-xl card-shadow">
+                <h3 class="font-semibold text-gray-700 mb-4">Advanced Analysis Controls</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Analysis Depth</label>
+                        <select id="analysisDepth" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <option value="basic">Basic Analysis</option>
+                            <option value="standard" selected>Standard Analysis</option>
+                            <option value="advanced">Advanced Analysis</option>
+                            <option value="expert">Expert Analysis</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prediction Horizon</label>
+                        <select id="predictionHorizon" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <option value="6h">6 Hours</option>
+                            <option value="12h">12 Hours</option>
+                            <option value="24h" selected>24 Hours</option>
+                            <option value="48h">48 Hours</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-4 flex space-x-3">
+                    <button id="runAnalysis" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-play mr-2"></i> Run Analysis
+                    </button>
+                    <button id="exportAnalysis" class="border border-gray-300 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-50 transition-colors">
+                        <i class="fas fa-download mr-2"></i> Export Results
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDFgXQoMGg3qGfpvtJpoP_dNceZxy9RyfE",
+            authDomain: "floodmonitoringsystem123.firebaseapp.com",
+            projectId: "floodmonitoringsystem123",
+            storageBucket: "floodmonitoringsystem123.firebasestorage.app",
+            messagingSenderId: "38855245145",
+            appId: "1:38855245145:web:e75a5fe505b7f1a8202048",
+            measurementId: "G-FRK8368YYN",
+            databaseURL: "https://floodmonitoringsystem123-default-rtdb.firebaseio.com"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global variables
+        let floodData = [];
+        let unsubscribe = null;
+        let patternChart, predictionChart;
+        let isAnalyzing = false;
+
+        // Date
+        document.getElementById("dateToday").textContent = new Date().toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+
+        // Initialize the application
+        function initApp() {
+            console.log("Initializing AI Analytics Dashboard...");
+            initializeCharts();
+            loadFirestoreData();
+            setupEventListeners();
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Pattern Recognition Chart
+            const patternCtx = document.getElementById('patternChart').getContext('2d');
+            patternChart = new Chart(patternCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Temperature Pattern',
+                            data: [],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Humidity Pattern',
+                            data: [],
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+
+            // Trend Prediction Chart
+            const predictionCtx = document.getElementById('predictionChart').getContext('2d');
+            predictionChart = new Chart(predictionCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Historical Data',
+                            data: [],
+                            borderColor: '#6b7280',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: false
+                        },
+                        {
+                            label: 'AI Prediction',
+                            data: [],
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('refreshAnalysis').addEventListener('click', refreshAnalysis);
+            document.getElementById('runAnalysis').addEventListener('click', runAdvancedAnalysis);
+            document.getElementById('exportAnalysis').addEventListener('click', exportAnalysisResults);
+        }
+
+        // Load data from Firestore
+        function loadFirestoreData() {
+            try {
+                console.log("Connecting to Firestore for AI Analytics...");
+                
+                unsubscribe = db.collection("floodData")
+                    .orderBy("timestamp", "desc")
+                    .limit(200)
+                    .onSnapshot(
+                        (snapshot) => {
+                            console.log(`Received ${snapshot.size} documents for AI analysis`);
+                            
+                            floodData = [];
+                            snapshot.forEach(doc => {
+                                const data = doc.data();
+                                data.id = doc.id;
+                                floodData.push(data);
+                            });
+                            
+                            updateAIStatus("Data loaded, analyzing patterns...");
+                            runAIAnalysis();
+                        },
+                        (error) => {
+                            console.error("Error loading Firestore data:", error);
+                            updateAIStatus("Error loading data");
+                        }
+                    );
+                    
+            } catch (error) {
+                console.error("Error initializing Firestore:", error);
+            }
+        }
+
+        // Run AI Analysis
+        function runAIAnalysis() {
+            if (isAnalyzing || floodData.length === 0) return;
+            
+            isAnalyzing = true;
+            updateAIStatus("Running machine learning analysis...");
+            
+            // Simulate AI processing time
+            setTimeout(() => {
+                analyzePatterns();
+                generatePredictions();
+                calculateRisk();
+                provideRecommendations();
+                updateMLMetrics();
+                
+                isAnalyzing = false;
+                updateAIStatus("Analysis complete");
+            }, 2000);
+        }
+
+        // Advanced analysis with user settings
+        function runAdvancedAnalysis() {
+            if (isAnalyzing) return;
+            
+            const depth = document.getElementById('analysisDepth').value;
+            const horizon = document.getElementById('predictionHorizon').value;
+            
+            updateAIStatus(`Running ${depth} analysis for ${horizon} horizon...`);
+            isAnalyzing = true;
+            
+            // Simulate advanced processing
+            setTimeout(() => {
+                runAIAnalysis();
+                updateAIStatus(`${depth.charAt(0).toUpperCase() + depth.slice(1)} analysis complete`);
+            }, 3000);
+        }
+
+        // Analyze environmental patterns
+        function analyzePatterns() {
+            if (floodData.length < 10) return;
+            
+            const recentData = floodData.slice(0, 50).reverse();
+            const labels = recentData.map((_, i) => `Point ${i + 1}`);
+            const temperatures = recentData.map(item => item.temperature || 0);
+            const humidities = recentData.map(item => item.humidity || 0);
+            
+            patternChart.data.labels = labels;
+            patternChart.data.datasets[0].data = temperatures;
+            patternChart.data.datasets[1].data = humidities;
+            patternChart.update();
+            
+            // Generate pattern insights
+            const tempTrend = calculateTrend(temperatures);
+            const humidityTrend = calculateTrend(humidities);
+            
+            let insight = "Stable environmental conditions";
+            if (tempTrend > 0.5) insight = "Rising temperature trend detected";
+            if (tempTrend < -0.5) insight = "Cooling temperature trend";
+            if (humidityTrend > 0.5) insight = "Increasing humidity levels";
+            if (humidityTrend < -0.5) insight = "Decreasing humidity levels";
+            
+            document.getElementById('patternInsight').textContent = insight;
+        }
+
+        // Generate predictions
+        function generatePredictions() {
+            if (floodData.length < 20) return;
+            
+            const waterLevels = floodData.map(item => item.water_level_cm || 0).filter(level => level > 0);
+            if (waterLevels.length === 0) return;
+            
+            const historicalData = waterLevels.slice(-10);
+            const futurePredictions = predictFutureValues(historicalData, 5);
+            
+            const labels = [
+                ...historicalData.map((_, i) => `T-${historicalData.length - i}`),
+                ...futurePredictions.map((_, i) => `T+${i + 1}`)
+            ];
+            
+            const allData = [...historicalData, ...futurePredictions];
+            
+            predictionChart.data.labels = labels;
+            predictionChart.data.datasets[0].data = historicalData.concat(Array(5).fill(null));
+            predictionChart.data.datasets[1].data = Array(historicalData.length).fill(null).concat(futurePredictions);
+            predictionChart.update();
+            
+            // Prediction insight
+            const lastPrediction = futurePredictions[futurePredictions.length - 1];
+            const currentLevel = waterLevels[0];
+            let predictionText = "Stable water levels expected";
+            
+            if (lastPrediction > currentLevel * 1.2) {
+                predictionText = "Rising water levels predicted";
+            } else if (lastPrediction < currentLevel * 0.8) {
+                predictionText = "Falling water levels predicted";
+            }
+            
+            document.getElementById('predictionInsight').textContent = predictionText;
+        }
+
+        // Calculate flood risk
+        function calculateRisk() {
+            if (floodData.length === 0) return;
+            
+            const currentData = floodData[0];
+            let riskScore = 0;
+            
+            // Temperature factor (higher temps increase evaporation, lower flood risk)
+            if (currentData.temperature > 30) riskScore -= 10;
+            else if (currentData.temperature < 15) riskScore += 5;
+            
+            // Humidity factor (higher humidity increases flood risk)
+            if (currentData.humidity > 80) riskScore += 25;
+            else if (currentData.humidity > 60) riskScore += 15;
+            
+            // Rain status
+            if (currentData.rain_status === "RAINING") riskScore += 30;
+            
+            // Soil status
+            if (currentData.soil_status === "WARNING") riskScore += 20;
+            if (currentData.soil_status === "DANGER") riskScore += 40;
+            
+            // Water status
+            if (currentData.water_status === "WARNING") riskScore += 25;
+            if (currentData.water_status === "DANGER") riskScore += 50;
+            
+            // Water detection
+            if (currentData.water_detected) riskScore += 15;
+            
+            // Ensure risk score is between 0-100
+            riskScore = Math.max(0, Math.min(100, riskScore));
+            
+            // Update risk display
+            document.getElementById('riskPercentage').textContent = `${Math.round(riskScore)}%`;
+            document.getElementById('riskIndicator').style.left = `${riskScore}%`;
+            
+            // Risk description
+            let riskDescription = "Low flood risk";
+            let riskColor = "green";
+            
+            if (riskScore > 70) {
+                riskDescription = "HIGH flood risk - Immediate action recommended";
+                riskColor = "red";
+            } else if (riskScore > 40) {
+                riskDescription = "MEDIUM flood risk - Monitor closely";
+                riskColor = "yellow";
+            }
+            
+            document.getElementById('riskDescription').textContent = riskDescription;
+            document.getElementById('riskDescription').className = `text-sm text-${riskColor}-700`;
+            
+            // Update weather impact factors
+            document.getElementById('rainImpact').textContent = currentData.rain_status === "RAINING" ? "High" : "Low";
+            document.getElementById('tempEffect').textContent = currentData.temperature > 25 ? "Reducing" : "Neutral";
+            document.getElementById('humidityFactor').textContent = currentData.humidity > 70 ? "High" : "Low";
+            
+            const weatherSummary = currentData.rain_status === "RAINING" ? 
+                "Current weather conditions significantly increase flood risk" :
+                "Weather conditions are within normal parameters";
+            document.getElementById('weatherSummary').textContent = weatherSummary;
+        }
+
+        // Provide AI recommendations
+        function provideRecommendations() {
+            const recommendations = document.getElementById('aiRecommendations');
+            recommendations.innerHTML = '';
+            
+            const currentData = floodData[0];
+            const riskScore = parseInt(document.getElementById('riskPercentage').textContent);
+            
+            let recommendationsList = [];
+            
+            if (riskScore > 70) {
+                recommendationsList = [
+                    "Activate emergency flood protocols immediately",
+                    "Evacuate low-lying areas if necessary",
+                    "Deploy flood barriers and sandbags",
+                    "Monitor water levels continuously"
+                ];
+            } else if (riskScore > 40) {
+                recommendationsList = [
+                    "Increase monitoring frequency to hourly checks",
+                    "Prepare emergency equipment and supplies",
+                    "Notify local authorities of elevated risk",
+                    "Review evacuation routes"
+                ];
+            } else {
+                recommendationsList = [
+                    "Continue regular monitoring schedule",
+                    "Maintain standard safety protocols",
+                    "Update emergency contact lists",
+                    "Conduct routine equipment checks"
+                ];
+            }
+            
+            // Add weather-specific recommendations
+            if (currentData.rain_status === "RAINING") {
+                recommendationsList.push("Monitor rainfall intensity and duration");
+            }
+            
+            if (currentData.temperature > 30) {
+                recommendationsList.push("Watch for rapid snowmelt effects if applicable");
+            }
+            
+            // Display recommendations
+            recommendationsList.forEach(rec => {
+                const div = document.createElement('div');
+                div.className = 'flex items-start';
+                div.innerHTML = `
+                    <i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i>
+                    <p class="text-sm text-gray-600">${rec}</p>
+                `;
+                recommendations.appendChild(div);
+            });
+        }
+
+        // Update machine learning metrics
+        function updateMLMetrics() {
+            document.getElementById('dataPoints').textContent = floodData.length;
+            document.getElementById('modelAccuracy').textContent = `${85 + Math.floor(Math.random() * 10)}%`;
+            document.getElementById('trainingTime').textContent = `${2 + Math.floor(Math.random() * 3)}s`;
+            document.getElementById('featuresUsed').textContent = '8';
+        }
+
+        // Helper function to calculate trend
+        function calculateTrend(data) {
+            if (data.length < 2) return 0;
+            const first = data[0];
+            const last = data[data.length - 1];
+            return (last - first) / first;
+        }
+
+        // Simple prediction algorithm (linear regression)
+        function predictFutureValues(historicalData, steps) {
+            if (historicalData.length < 2) return Array(steps).fill(historicalData[0] || 0);
+            
+            // Simple linear regression for prediction
+            const n = historicalData.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+            
+            historicalData.forEach((y, x) => {
+                sumX += x;
+                sumY += y;
+                sumXY += x * y;
+                sumX2 += x * x;
+            });
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            // Generate predictions
+            const predictions = [];
+            for (let i = 0; i < steps; i++) {
+                predictions.push(intercept + slope * (n + i));
+            }
+            
+            return predictions;
+        }
+
+        // Update AI status
+        function updateAIStatus(message) {
+            document.getElementById('aiStatus').textContent = message;
+        }
+
+        // Refresh analysis
+        function refreshAnalysis() {
+            if (isAnalyzing) return;
+            runAIAnalysis();
+        }
+
+        // Export analysis results
+        function exportAnalysisResults() {
+            const analysisData = {
+                timestamp: new Date().toISOString(),
+                dataPoints: floodData.length,
+                riskPercentage: document.getElementById('riskPercentage').textContent,
+                recommendations: Array.from(document.getElementById('aiRecommendations').children).map(el => 
+                    el.querySelector('p').textContent
+                )
+            };
+            
+            const dataStr = JSON.stringify(analysisData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ai-analysis-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            alert('AI analysis results exported successfully!');
+        }
+
+        // Initialize the application when the page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

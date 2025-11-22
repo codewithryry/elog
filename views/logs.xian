@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Logs - Flood Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .status-badge-safe {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .status-badge-warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .status-badge-danger {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .rain-badge-raining {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .rain-badge-not-raining {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+        
+        .water-badge-true {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .water-badge-false {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+        
+        .pagination-active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .table-row-hover:hover {
+            background-color: #f9fafb;
+        }
+        
+        .filter-active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left-color: #475569;
+        }
+        
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left-color: #94a3b8;
+        }
+        
+        .temp-indicator-hot {
+            color: #ef4444;
+        }
+        
+        .temp-indicator-normal {
+            color: #10b981;
+        }
+        
+        .temp-indicator-cold {
+            color: #3b82f6;
+        }
+        
+        .humidity-indicator-high {
+            color: #3b82f6;
+        }
+        
+        .humidity-indicator-normal {
+            color: #10b981;
+        }
+        
+        .humidity-indicator-low {
+            color: #f59e0b;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar (Desktop Only) - Redesigned -->
+    <aside class="hidden md:flex w-64 sidebar-gradient text-white flex-col justify-between p-6">
+        <div>
+            <div class="flex items-center mb-10 pb-4 border-b border-gray-700">
+                <div class="w-12 h-12 rounded-lg bg-slate-700 flex items-center justify-center mr-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="white" class="w-6 h-6">
+                        <path d="M32 6L10 24h6v20h12V32h8v12h12V24h6L32 6zM8 52c3 0 5-2 8-2s5 2 8 2 5-2 8-2 5 2 8 2 5-2 8-2 5 2 8 2v4H8v-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">eLOG</h2>
+                    <p class="text-xs text-slate-400">Flood Monitoring</p>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <a href="/dashboard" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-tachometer-alt mr-3 text-slate-400"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/live" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-water mr-3 text-slate-400"></i>
+                    <span>Live Monitoring</span>
+                </a>
+                <a href="/dashboard/logs" class="sidebar-item active flex items-center py-3 px-4 rounded-lg text-white transition-colors">
+                    <i class="fas fa-list mr-3 text-slate-300"></i>
+                    <span>Flood Logs</span>
+                </a>
+                <a href="/analytics" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-chart-bar mr-3 text-slate-400"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/settings" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-cog mr-3 text-slate-400"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/about" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-info-circle mr-3 text-slate-400"></i>
+                    <span>About</span>
+                </a>
+            </nav>
+        </div>
+        <div class="mt-8">
+            <p class="text-xs text-slate-500 text-center">© 2025 FloodMonitor Pro</p>
+        </div>
+    </aside>
+
+    <!-- Topbar (Mobile Only) -->
+    <header class="md:hidden sidebar-gradient text-white flex justify-between items-center p-4 sticky top-0 z-10">
+        <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center mr-2">
+                <i class="fas fa-water text-white text-sm"></i>
+            </div>
+            <h1 class="text-lg font-semibold">Flood Logs</h1>
+        </div>
+        <a href="/settings" class="bg-slate-700 px-3 py-2 rounded-lg text-sm">
+            <i class="fas fa-cog"></i>
+        </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 overflow-auto">
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 space-y-2 md:space-y-0">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Flood Logs</h1>
+                <p class="text-gray-500 mt-1">Historical environmental data and records</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <a href="/analytics" class="flex items-center bg-white p-3 rounded-lg card-shadow hover:bg-slate-50 transition-colors">
+                    <i class="fas fa-chart-bar text-slate-600 mr-2"></i>
+                    <p class="text-gray-700 font-medium">View Analytics</p>
+                </a>
+                <div class="flex items-center bg-white p-3 rounded-lg card-shadow">
+                    <i class="fas fa-calendar-alt text-slate-600 mr-2"></i>
+                    <p class="text-gray-700 font-medium" id="dateToday"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Content -->
+        <div id="logsContent">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Total Records</h3>
+                            <p id="totalRecords" class="text-3xl md:text-4xl font-bold text-blue-600">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                            <i class="fas fa-database text-blue-500 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">All time data entries</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Warning Events</h3>
+                            <p id="warningCount" class="text-3xl md:text-4xl font-bold text-yellow-600">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center">
+                            <i class="fas fa-exclamation-triangle text-yellow-500 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Soil or water warnings</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Rain Events</h3>
+                            <p id="rainCount" class="text-3xl md:text-4xl font-bold text-indigo-600">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center">
+                            <i class="fas fa-cloud-rain text-indigo-500 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Rain detected</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Water Detected</h3>
+                            <p id="waterDetectedCount" class="text-3xl md:text-4xl font-bold text-cyan-600">0</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-cyan-100 flex items-center justify-center">
+                            <i class="fas fa-tint text-cyan-500 text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Water presence confirmed</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters and Controls -->
+            <div class="bg-white p-5 rounded-xl card-shadow mb-8">
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center space-y-4 md:space-y-0">
+                    <div>
+                        <h2 class="text-xl font-semibold mb-2">Filter Logs</h2>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="filterLatest" class="px-3 py-1 rounded-lg text-sm font-medium filter-active bg-blue-100 text-blue-600">
+                                Latest
+                            </button>
+                            <button id="filterAll" class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                All Records
+                            </button>
+                            <button id="filterSafe" class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                Safe Only
+                            </button>
+                            <button id="filterWarning" class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                Warning Only
+                            </button>
+                            <button id="filterRaining" class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                Raining
+                            </button>
+                            <button id="filterWater" class="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-gray-200">
+                                Water Detected
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2">
+                        <div class="relative">
+                            <input type="text" id="searchInput" placeholder="Search..." class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-search text-gray-400"></i>
+                            </div>
+                        </div>
+                        <button id="exportBtn" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-download mr-1"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Date Range Filter -->
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <h3 class="font-medium text-gray-700 mb-2">Date Range</h3>
+                    <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4">
+                        <div class="flex items-center">
+                            <label for="startDate" class="text-sm text-gray-600 mr-2">From:</label>
+                            <input type="date" id="startDate" class="px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div class="flex items-center">
+                            <label for="endDate" class="text-sm text-gray-600 mr-2">To:</label>
+                            <input type="date" id="endDate" class="px-3 py-1 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button id="applyDateFilter" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg text-sm font-medium hover:bg-blue-200">
+                            Apply
+                        </button>
+                        <button id="clearDateFilter" class="bg-gray-100 text-gray-600 px-3 py-1 rounded-lg text-sm font-medium hover:bg-gray-200">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="bg-white p-5 rounded-xl card-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fas fa-list-alt text-blue-500 mr-2"></i>
+                        Environmental Data Logs
+                    </h2>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-500" id="showingText">Showing 0 records</span>
+                        <select id="rowsPerPage" class="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="10" selected>10 per page</option>
+                            <option value="25">25 per page</option>
+                            <option value="50">50 per page</option>
+                            <option value="100">100 per page</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full border border-gray-200 text-sm rounded-lg overflow-hidden">
+                        <thead class="bg-gray-100">
+                            <tr class="text-left">
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="timestamp">
+                                    Timestamp <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="temperature">
+                                    Temperature <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="humidity">
+                                    Humidity <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="rain_status">
+                                    Rain Status <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="soil_status">
+                                    Soil Status <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="water_status">
+                                    Water Status <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700 cursor-pointer" data-sort="water_detected">
+                                    Water Detected <i class="fas fa-sort ml-1"></i>
+                                </th>
+                                <th class="p-3 border-b font-semibold text-gray-700">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logTableBody">
+                            <tr>
+                                <td colspan="8" class="p-4 text-center text-gray-500">
+                                    <i class="fas fa-spinner fa-spin mr-2"></i> Loading data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="mt-4 flex flex-col md:flex-row justify-between items-center space-y-2 md:space-y-0">
+                    <div class="text-sm text-gray-500" id="paginationInfo">
+                        Showing 0 to 0 of 0 entries
+                    </div>
+                    <div class="flex space-x-1" id="paginationControls">
+                        <!-- Pagination buttons will be generated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div id="logCards" class="md:hidden space-y-4 mt-4">
+                <!-- Mobile cards will be generated here -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-xl max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Export Data</h3>
+                <button id="closeExportModal" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Format</label>
+                    <div class="flex space-x-4">
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="exportFormat" value="csv" checked class="text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2">CSV</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="exportFormat" value="json" class="text-blue-600 focus:ring-blue-500">
+                            <span class="ml-2">JSON</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date Range</label>
+                    <div class="flex space-x-2">
+                        <select id="exportDateRange" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                            <option value="all">All Data</option>
+                            <option value="today">Today</option>
+                            <option value="week">Last 7 Days</option>
+                            <option value="month">Last 30 Days</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="customDateRange" class="hidden space-y-2">
+                    <div class="flex space-x-2">
+                        <input type="date" id="exportStartDate" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <input type="date" id="exportEndDate" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-4">
+                    <button id="cancelExport" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button id="confirmExport" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        <i class="fas fa-download mr-1"></i> Export
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white text-gray-700 flex justify-around p-3 border-t border-gray-200">
+        <a href="/dashboard" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-tachometer-alt text-lg mb-1"></i>
+            <span class="text-xs">Dashboard</span>
+        </a>
+        <a href="/live" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-water text-lg mb-1"></i>
+            <span class="text-xs">Live</span>
+        </a>
+        <a href="/dashboard/logs" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg bg-slate-100 text-slate-700">
+            <i class="fas fa-list text-lg mb-1"></i>
+            <span class="text-xs">Logs</span>
+        </a>
+        <a href="/settings" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-cog text-lg mb-1"></i>
+            <span class="text-xs">Settings</span>
+        </a>
+    </nav>
+
+<script>
+    // Firebase configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyDFgXQoMGg3qGfpvtJpoP_dNceZxy9RyfE",
+        authDomain: "floodmonitoringsystem123.firebaseapp.com",
+        projectId: "floodmonitoringsystem123",
+        storageBucket: "floodmonitoringsystem123.firebasestorage.app",
+        messagingSenderId: "38855245145",
+        appId: "1:38855245145:web:e75a5fe505b7f1a8202048",
+        measurementId: "G-FRK8368YYN",
+        databaseURL: "https://floodmonitoringsystem123-default-rtdb.firebaseio.com"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // Global variables
+    let allFloodData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    let rowsPerPage = 10;
+    let currentSort = { field: 'timestamp', direction: 'desc' };
+    let currentFilter = 'latest';
+    let dateFilter = { start: null, end: null };
+    let searchTerm = '';
+
+    // Safe DOM element getter
+    function getElement(id) {
+        const element = document.getElementById(id);
+        if (!element) {
+            console.warn(`Element with id '${id}' not found`);
+        }
+        return element;
+    }
+
+    // Safe text content setter
+    function setTextContent(id, text) {
+        const element = getElement(id);
+        if (element) {
+            element.textContent = text;
+        }
+    }
+
+    // Initialize the application
+    function initApp() {
+        console.log("Initializing Flood Logs...");
+        
+        // Set today's date safely
+        const dateElement = getElement('dateToday');
+        if (dateElement) {
+            dateElement.textContent = new Date().toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+        }
+        
+        loadFirestoreData();
+        setupEventListeners();
+    }
+
+    // Load data from Firestore
+    function loadFirestoreData() {
+        try {
+            console.log("Connecting to Firestore...");
+            
+            db.collection("floodData")
+                .orderBy("timestamp", "desc")
+                .get()
+                .then((snapshot) => {
+                    console.log(`Received ${snapshot.size} documents from Firestore`);
+                    
+                    allFloodData = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data();
+                        data.id = doc.id;
+                        
+                        // Log the data structure to debug
+                        console.log("Document data:", data);
+                        
+                        allFloodData.push(data);
+                    });
+                    
+                    console.log(`Successfully loaded ${allFloodData.length} records`);
+                    console.log("Sample record:", allFloodData[0]);
+                    
+                    // Update the UI with the loaded data
+                    updateLogsDisplay();
+                    
+                    // Set default to show latest 10 records
+                    setFilter('latest');
+                })
+                .catch((error) => {
+                    console.error("Error loading Firestore data:", error);
+                    const logTableBody = getElement('logTableBody');
+                    if (logTableBody) {
+                        logTableBody.innerHTML = 
+                            '<tr><td colspan="8" class="p-4 text-center text-red-500">' +
+                            'Error loading data: ' + error.message + '</td></tr>';
+                    }
+                });
+                
+        } catch (error) {
+            console.error("Error initializing Firestore:", error);
+            const logTableBody = getElement('logTableBody');
+            if (logTableBody) {
+                logTableBody.innerHTML = 
+                    '<tr><td colspan="8" class="p-4 text-center text-red-500">' +
+                    'Initialization error: ' + error.message + '</td></tr>';
+            }
+        }
+    }
+
+    function setupEventListeners() {
+        // Filter buttons - safely add event listeners
+        const filters = [
+            'filterLatest', 'filterAll', 'filterSafe', 'filterWarning', 
+            'filterRaining', 'filterWater'
+        ];
+        
+        filters.forEach(filterId => {
+            const element = getElement(filterId);
+            if (element) {
+                element.addEventListener('click', () => setFilter(filterId.replace('filter', '').toLowerCase()));
+            }
+        });
+        
+        // Search
+        const searchInput = getElement('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                searchTerm = e.target.value.toLowerCase();
+                applyFilters();
+            });
+        }
+        
+        // Date filter
+        const applyDateFilterBtn = getElement('applyDateFilter');
+        const clearDateFilterBtn = getElement('clearDateFilter');
+        if (applyDateFilterBtn) applyDateFilterBtn.addEventListener('click', applyDateFilter);
+        if (clearDateFilterBtn) clearDateFilterBtn.addEventListener('click', clearDateFilter);
+        
+        // Rows per page
+        const rowsPerPageSelect = getElement('rowsPerPage');
+        if (rowsPerPageSelect) {
+            rowsPerPageSelect.addEventListener('change', (e) => {
+                rowsPerPage = parseInt(e.target.value);
+                currentPage = 1;
+                updateLogsDisplay();
+            });
+        }
+        
+        // Sortable headers
+        document.querySelectorAll('th[data-sort]').forEach(header => {
+            header.addEventListener('click', () => {
+                const field = header.getAttribute('data-sort');
+                toggleSort(field);
+            });
+        });
+        
+        // Export functionality
+        const exportBtn = getElement('exportBtn');
+        const closeExportModal = getElement('closeExportModal');
+        const cancelExport = getElement('cancelExport');
+        const confirmExport = getElement('confirmExport');
+        const exportDateRange = getElement('exportDateRange');
+        
+        if (exportBtn) exportBtn.addEventListener('click', showExportModal);
+        if (closeExportModal) closeExportModal.addEventListener('click', hideExportModal);
+        if (cancelExport) cancelExport.addEventListener('click', hideExportModal);
+        if (confirmExport) confirmExport.addEventListener('click', executeExport);
+        if (exportDateRange) exportDateRange.addEventListener('change', toggleCustomDateRange);
+    }
+
+    function setFilter(filter) {
+        currentFilter = filter;
+        
+        // Update active filter button
+        document.querySelectorAll('[id^="filter"]').forEach(btn => {
+            if (btn.id) {
+                btn.classList.remove('filter-active', 'bg-blue-100', 'text-blue-600');
+                btn.classList.add('bg-gray-100', 'text-gray-700');
+            }
+        });
+        
+        const activeButton = getElement(`filter${filter.charAt(0).toUpperCase() + filter.slice(1)}`);
+        if (activeButton) {
+            activeButton.classList.add('filter-active', 'bg-blue-100', 'text-blue-600');
+            activeButton.classList.remove('bg-gray-100', 'text-gray-700');
+        }
+        
+        applyFilters();
+    }
+
+    function applyDateFilter() {
+        const startDateInput = getElement('startDate');
+        const endDateInput = getElement('endDate');
+        
+        if (!startDateInput || !endDateInput) return;
+        
+        const startDate = startDateInput.value;
+        const endDate = endDateInput.value;
+        
+        dateFilter.start = startDate ? new Date(startDate) : null;
+        dateFilter.end = endDate ? new Date(endDate) : null;
+        
+        if (dateFilter.end) {
+            // Set to end of day
+            dateFilter.end.setHours(23, 59, 59, 999);
+        }
+        
+        applyFilters();
+    }
+
+    function clearDateFilter() {
+        const startDateInput = getElement('startDate');
+        const endDateInput = getElement('endDate');
+        
+        if (startDateInput) startDateInput.value = '';
+        if (endDateInput) endDateInput.value = '';
+        
+        dateFilter.start = null;
+        dateFilter.end = null;
+        applyFilters();
+    }
+
+    function toggleSort(field) {
+        if (currentSort.field === field) {
+            currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+        } else {
+            currentSort.field = field;
+            currentSort.direction = 'asc';
+        }
+        
+        applyFilters();
+    }
+
+    function applyFilters() {
+        // Make sure we have data before filtering
+        if (allFloodData.length === 0) {
+            console.log("No data available for filtering");
+            const logTableBody = getElement('logTableBody');
+            if (logTableBody) {
+                logTableBody.innerHTML = 
+                    '<tr><td colspan="8" class="p-4 text-center text-gray-500">No data available</td></tr>';
+            }
+            return;
+        }
+        
+        filteredData = [...allFloodData]; // Start with all data
+        
+        // Apply status filter
+        if (currentFilter === 'safe') {
+            filteredData = filteredData.filter(item => 
+                (item.soil_status === 'SAFE' || !item.soil_status) && 
+                (item.water_status === 'SAFE' || !item.water_status));
+        } else if (currentFilter === 'warning') {
+            filteredData = filteredData.filter(item => 
+                item.soil_status === 'WARNING' || item.water_status === 'WARNING');
+        } else if (currentFilter === 'raining') {
+            filteredData = filteredData.filter(item => item.rain_status === 'RAINING');
+        } else if (currentFilter === 'water') {
+            filteredData = filteredData.filter(item => item.water_detected === true);
+        }
+        
+        // Apply date filter
+        if (dateFilter.start || dateFilter.end) {
+            filteredData = filteredData.filter(item => {
+                const itemDate = parseTimestamp(item.timestamp);
+                if (!itemDate) return false;
+                
+                if (dateFilter.start && itemDate < dateFilter.start) return false;
+                if (dateFilter.end && itemDate > dateFilter.end) return false;
+                
+                return true;
+            });
+        }
+        
+        // Apply search filter
+        if (searchTerm) {
+            filteredData = filteredData.filter(item => {
+                const searchableText = [
+                    item.timestamp || '',
+                    item.temperature?.toString() || '',
+                    item.humidity?.toString() || '',
+                    item.rain_status || '',
+                    item.soil_status || '',
+                    item.water_status || '',
+                    (item.water_detected ? 'true' : 'false')
+                ].join(' ').toLowerCase();
+                
+                return searchableText.includes(searchTerm);
+            });
+        }
+        
+        // Apply sorting
+        filteredData.sort((a, b) => {
+            let aValue = a[currentSort.field];
+            let bValue = b[currentSort.field];
+            
+            // Handle undefined values
+            if (aValue === undefined || aValue === null) aValue = '';
+            if (bValue === undefined || bValue === null) bValue = '';
+            
+            // Handle timestamp sorting
+            if (currentSort.field === 'timestamp') {
+                aValue = parseTimestamp(aValue);
+                bValue = parseTimestamp(bValue);
+                
+                if (!aValue) return 1;
+                if (!bValue) return -1;
+            }
+            
+            // Handle numeric sorting
+            if (typeof aValue === 'number' && typeof bValue === 'number') {
+                return currentSort.direction === 'asc' ? aValue - bValue : bValue - aValue;
+            }
+            
+            // Handle string sorting
+            if (aValue < bValue) return currentSort.direction === 'asc' ? -1 : 1;
+            if (aValue > bValue) return currentSort.direction === 'asc' ? 1 : -1;
+            return 0;
+        });
+        
+        // For "latest" filter, show only the 10 most recent records
+        if (currentFilter === 'latest') {
+            filteredData = filteredData.slice(0, 10);
+        }
+        
+        currentPage = 1;
+        updateLogsDisplay();
+    }
+
+    // Parse timestamp string to Date object
+    function parseTimestamp(timestampStr) {
+        if (!timestampStr) return null;
+        
+        try {
+            // Format: "2025-11-18 07:25:58"
+            if (typeof timestampStr === 'string' && timestampStr.includes(' ')) {
+                const [datePart, timePart] = timestampStr.split(' ');
+                const [year, month, day] = datePart.split('-');
+                const [hour, minute, second] = timePart.split(':');
+                
+                return new Date(year, month - 1, day, hour, minute, second);
+            }
+            
+            // If it's already a Date object or Firestore timestamp
+            if (timestampStr.toDate) {
+                return timestampStr.toDate();
+            }
+            
+            // Try to parse as ISO string
+            return new Date(timestampStr);
+        } catch (error) {
+            console.error("Error parsing timestamp:", timestampStr, error);
+            return null;
+        }
+    }
+
+    function getStatusBadgeClass(status) {
+        if (!status) return 'status-badge-safe';
+        
+        switch(status.toUpperCase()) {
+            case 'SAFE': return 'status-badge-safe';
+            case 'WARNING': return 'status-badge-warning';
+            case 'DANGER': return 'status-badge-danger';
+            default: return 'status-badge-safe';
+        }
+    }
+
+    function formatTimestamp(timestamp) {
+        if (!timestamp) return '--';
+        
+        try {
+            const date = parseTimestamp(timestamp);
+            if (!date || isNaN(date.getTime())) return String(timestamp);
+            
+            return date.toLocaleString();
+        } catch (error) {
+            console.error("Error formatting timestamp:", timestamp, error);
+            return String(timestamp);
+        }
+    }
+
+    function updateLogsDisplay() {
+        console.log(`Updating display with ${filteredData.length} filtered records`);
+        
+        // Update summary cards safely
+        setTextContent('totalRecords', allFloodData.length);
+        setTextContent('warningCount', allFloodData.filter(item => 
+            item.soil_status === 'WARNING' || item.water_status === 'WARNING').length);
+        setTextContent('rainCount', allFloodData.filter(item => 
+            item.rain_status === 'RAINING').length);
+        setTextContent('waterDetectedCount', allFloodData.filter(item => 
+            item.water_detected === true).length);
+        
+        // Update data range text based on current filter
+        const dataRangeElement = getElement('dataRange');
+        if (dataRangeElement) {
+            if (currentFilter === 'latest') {
+                dataRangeElement.textContent = 'Latest 10 Records';
+            } else if (allFloodData.length > 0) {
+                const dates = allFloodData.map(item => parseTimestamp(item.timestamp)).filter(d => d && !isNaN(d.getTime()));
+                if (dates.length > 0) {
+                    const minDate = new Date(Math.min(...dates));
+                    const maxDate = new Date(Math.max(...dates));
+                    dataRangeElement.textContent = 
+                        `${minDate.toLocaleDateString()} - ${maxDate.toLocaleDateString()}`;
+                } else {
+                    dataRangeElement.textContent = 'All Records';
+                }
+            } else {
+                dataRangeElement.textContent = '--';
+            }
+        }
+        
+        // Calculate pagination
+        const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+        const startIndex = (currentPage - 1) * rowsPerPage;
+        const endIndex = Math.min(startIndex + rowsPerPage, filteredData.length);
+        const pageData = filteredData.slice(startIndex, endIndex);
+        
+        // Update showing text and pagination info safely
+        setTextContent('showingText', `Showing ${filteredData.length} records`);
+        setTextContent('paginationInfo', 
+            `Showing ${startIndex + 1} to ${endIndex} of ${filteredData.length} entries`);
+        
+        // Update table
+        const logTableBody = getElement('logTableBody');
+        if (logTableBody) {
+            logTableBody.innerHTML = '';
+            
+            if (pageData.length === 0) {
+                logTableBody.innerHTML = '<tr><td colspan="8" class="p-4 text-center text-gray-500">No records found</td></tr>';
+            } else {
+                pageData.forEach(data => {
+                    const tr = document.createElement('tr');
+                    tr.classList.add('table-row-hover');
+                    
+                    // Determine temperature indicator
+                    let tempClass = 'temp-indicator-normal';
+                    if (data.temperature > 35) tempClass = 'temp-indicator-hot';
+                    else if (data.temperature < 15) tempClass = 'temp-indicator-cold';
+                    
+                    // Determine humidity indicator
+                    let humidityClass = 'humidity-indicator-normal';
+                    if (data.humidity > 80) humidityClass = 'humidity-indicator-high';
+                    else if (data.humidity < 30) humidityClass = 'humidity-indicator-low';
+                    
+                    tr.innerHTML = `
+                        <td class="p-3 border-b text-gray-500">${formatTimestamp(data.timestamp)}</td>
+                        <td class="p-3 border-b font-medium ${tempClass}">${data.temperature !== undefined ? data.temperature.toFixed(1) : '--'}°C</td>
+                        <td class="p-3 border-b font-medium ${humidityClass}">${data.humidity !== undefined ? data.humidity.toFixed(1) : '--'}%</td>
+                        <td class="p-3 border-b">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${data.rain_status === 'RAINING' ? 'rain-badge-raining' : 'rain-badge-not-raining'}">
+                                ${data.rain_status || '--'}
+                            </span>
+                        </td>
+                        <td class="p-3 border-b">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${getStatusBadgeClass(data.soil_status)}">
+                                ${data.soil_status || '--'}
+                            </span>
+                        </td>
+                        <td class="p-3 border-b">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${getStatusBadgeClass(data.water_status)}">
+                                ${data.water_status || '--'}
+                            </span>
+                        </td>
+                        <td class="p-3 border-b">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${data.water_detected ? 'water-badge-true' : 'water-badge-false'}">
+                                ${data.water_detected ? 'TRUE' : 'FALSE'}
+                            </span>
+                        </td>
+                        <td class="p-3 border-b">
+                            <button class="text-blue-500 hover:text-blue-700" onclick="viewDetails('${data.id}')">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    `;
+                    logTableBody.appendChild(tr);
+                });
+            }
+        }
+        
+        // Update mobile cards
+        updateMobileCards(pageData);
+        
+        // Update pagination controls
+        updatePaginationControls(totalPages);
+        
+        // Update sort indicators
+        updateSortIndicators();
+    }
+
+    function updateMobileCards(data) {
+        const logCards = getElement('logCards');
+        if (!logCards) return;
+        
+        logCards.innerHTML = '';
+        
+        if (data.length === 0) {
+            logCards.innerHTML = '<div class="bg-white p-4 rounded-xl card-shadow text-center text-gray-500">No records found</div>';
+            return;
+        }
+        
+        data.forEach(item => {
+            const card = document.createElement('div');
+            card.classList.add('bg-white', 'p-4', 'rounded-xl', 'card-shadow');
+            
+            // Determine temperature indicator
+            let tempClass = 'temp-indicator-normal';
+            if (item.temperature > 35) tempClass = 'temp-indicator-hot';
+            else if (item.temperature < 15) tempClass = 'temp-indicator-cold';
+            
+            // Determine humidity indicator
+            let humidityClass = 'humidity-indicator-normal';
+            if (item.humidity > 80) humidityClass = 'humidity-indicator-high';
+            else if (item.humidity < 30) humidityClass = 'humidity-indicator-low';
+            
+            card.innerHTML = `
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="font-semibold text-gray-800">${formatTimestamp(item.timestamp)}</h3>
+                    </div>
+                    <div class="flex flex-col items-end space-y-1">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${getStatusBadgeClass(item.soil_status)}">
+                            ${item.soil_status || '--'}
+                        </span>
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${getStatusBadgeClass(item.water_status)}">
+                            ${item.water_status || '--'}
+                        </span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 text-sm mb-3">
+                    <div>
+                        <p class="text-gray-500">Temperature</p>
+                        <p class="font-medium ${tempClass}">${item.temperature !== undefined ? item.temperature.toFixed(1) : '--'}°C</p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500">Humidity</p>
+                        <p class="font-medium ${humidityClass}">${item.humidity !== undefined ? item.humidity.toFixed(1) : '--'}%</p>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center">
+                    <div class="flex space-x-2">
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${item.rain_status === 'RAINING' ? 'rain-badge-raining' : 'rain-badge-not-raining'}">
+                            ${item.rain_status || '--'}
+                        </span>
+                        <span class="px-2 py-1 rounded-full text-xs font-semibold ${item.water_detected ? 'water-badge-true' : 'water-badge-false'}">
+                            Water: ${item.water_detected ? 'TRUE' : 'FALSE'}
+                        </span>
+                    </div>
+                    <button class="text-blue-500 text-sm font-medium" onclick="viewDetails('${item.id}')">
+                        Details
+                    </button>
+                </div>
+            `;
+            logCards.appendChild(card);
+        });
+    }
+
+    function updatePaginationControls(totalPages) {
+        const paginationControls = getElement('paginationControls');
+        if (!paginationControls) return;
+        
+        paginationControls.innerHTML = '';
+        
+        if (totalPages <= 1) return;
+        
+        // Previous button
+        const prevButton = document.createElement('button');
+        prevButton.innerHTML = '<i class="fas fa-chevron-left"></i>';
+        prevButton.classList.add('px-3', 'py-1', 'border', 'border-gray-300', 'rounded-lg', 'text-gray-700', 'hover:bg-gray-100');
+        prevButton.disabled = currentPage === 1;
+        prevButton.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                updateLogsDisplay();
+            }
+        });
+        paginationControls.appendChild(prevButton);
+        
+        // Page buttons
+        const maxVisiblePages = 5;
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+        
+        if (endPage - startPage + 1 < maxVisiblePages) {
+            startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+        
+        for (let i = startPage; i <= endPage; i++) {
+            const pageButton = document.createElement('button');
+            pageButton.textContent = i;
+            pageButton.classList.add('px-3', 'py-1', 'border', 'border-gray-300', 'rounded-lg');
+            
+            if (i === currentPage) {
+                pageButton.classList.add('pagination-active');
+            } else {
+                pageButton.classList.add('text-gray-700', 'hover:bg-gray-100');
+            }
+            
+            pageButton.addEventListener('click', () => {
+                currentPage = i;
+                updateLogsDisplay();
+            });
+            
+            paginationControls.appendChild(pageButton);
+        }
+        
+        // Next button
+        const nextButton = document.createElement('button');
+        nextButton.innerHTML = '<i class="fas fa-chevron-right"></i>';
+        nextButton.classList.add('px-3', 'py-1', 'border', 'border-gray-300', 'rounded-lg', 'text-gray-700', 'hover:bg-gray-100');
+        nextButton.disabled = currentPage === totalPages;
+        nextButton.addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                updateLogsDisplay();
+            }
+        });
+        paginationControls.appendChild(nextButton);
+    }
+
+    function updateSortIndicators() {
+        document.querySelectorAll('th[data-sort] i').forEach(icon => {
+            icon.className = 'fas fa-sort ml-1 text-gray-400';
+        });
+        
+        const currentHeader = document.querySelector(`th[data-sort="${currentSort.field}"] i`);
+        if (currentHeader) {
+            currentHeader.className = `fas fa-sort-${currentSort.direction === 'asc' ? 'up' : 'down'} ml-1 text-blue-500`;
+        }
+    }
+
+    function viewDetails(id) {
+        const item = allFloodData.find(d => d.id === id);
+        if (item) {
+            alert(`Details for record ${id}:\n\n` +
+                  `Timestamp: ${formatTimestamp(item.timestamp)}\n` +
+                  `Temperature: ${item.temperature !== undefined ? item.temperature.toFixed(1) : '--'}°C\n` +
+                  `Humidity: ${item.humidity !== undefined ? item.humidity.toFixed(1) : '--'}%\n` +
+                  `Rain Status: ${item.rain_status || '--'}\n` +
+                  `Soil Status: ${item.soil_status || '--'}\n` +
+                  `Water Status: ${item.water_status || '--'}\n` +
+                  `Water Detected: ${item.water_detected ? 'TRUE' : 'FALSE'}`);
+        }
+    }
+
+    // Export functionality
+    function showExportModal() {
+        const exportModal = getElement('exportModal');
+        if (exportModal) {
+            exportModal.classList.remove('hidden');
+        }
+    }
+
+    function hideExportModal() {
+        const exportModal = getElement('exportModal');
+        if (exportModal) {
+            exportModal.classList.add('hidden');
+        }
+    }
+
+    function toggleCustomDateRange() {
+        const exportDateRange = getElement('exportDateRange');
+        const customDateRange = getElement('customDateRange');
+        
+        if (exportDateRange && customDateRange) {
+            if (exportDateRange.value === 'custom') {
+                customDateRange.classList.remove('hidden');
+            } else {
+                customDateRange.classList.add('hidden');
+            }
+        }
+    }
+
+    function executeExport() {
+        const format = document.querySelector('input[name="exportFormat"]:checked');
+        const dateRange = getElement('exportDateRange');
+        
+        if (!format || !dateRange) return;
+        
+        let dataToExport = allFloodData;
+        
+        // Apply date range filter
+        if (dateRange.value !== 'all') {
+            const now = new Date();
+            let startDate = new Date();
+            
+            switch (dateRange.value) {
+                case 'today':
+                    startDate.setHours(0, 0, 0, 0);
+                    break;
+                case 'week':
+                    startDate.setDate(now.getDate() - 7);
+                    break;
+                case 'month':
+                    startDate.setDate(now.getDate() - 30);
+                    break;
+                case 'custom':
+                    const exportStartDate = getElement('exportStartDate');
+                    const exportEndDate = getElement('exportEndDate');
+                    
+                    if (!exportStartDate || !exportEndDate || !exportStartDate.value || !exportEndDate.value) {
+                        alert('Please select both start and end dates for custom range.');
+                        return;
+                    }
+                    
+                    startDate = new Date(exportStartDate.value);
+                    const endDate = new Date(exportEndDate.value);
+                    endDate.setHours(23, 59, 59, 999);
+                    
+                    dataToExport = allFloodData.filter(item => {
+                        const itemDate = parseTimestamp(item.timestamp);
+                        return itemDate && itemDate >= startDate && itemDate <= endDate;
+                    });
+                    break;
+            }
+            
+            if (dateRange.value !== 'custom') {
+                dataToExport = allFloodData.filter(item => {
+                    const itemDate = parseTimestamp(item.timestamp);
+                    return itemDate && itemDate >= startDate;
+                });
+            }
+        }
+        
+        if (dataToExport.length === 0) {
+            alert('No data to export for the selected range.');
+            return;
+        }
+        
+        let content, mimeType, extension;
+        
+        if (format.value === 'csv') {
+            const headers = ['Timestamp', 'Temperature (°C)', 'Humidity (%)', 'Rain Status', 'Soil Status', 'Water Status', 'Water Detected'];
+            const csvData = dataToExport.map(item => [
+                item.timestamp || '',
+                item.temperature || '',
+                item.humidity || '',
+                item.rain_status || '',
+                item.soil_status || '',
+                item.water_status || '',
+                item.water_detected ? 'TRUE' : 'FALSE'
+            ]);
+            
+            content = [headers, ...csvData].map(row => 
+                row.map(field => `"${field}"`).join(',')
+            ).join('\n');
+            
+            mimeType = 'text/csv';
+            extension = 'csv';
+        } else {
+            content = JSON.stringify(dataToExport, null, 2);
+            mimeType = 'application/json';
+            extension = 'json';
+        }
+        
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `flood-logs-${new Date().toISOString().split('T')[0]}.${extension}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        
+        hideExportModal();
+        alert(`Exported ${dataToExport.length} records successfully.`);
+    }
+
+    // Initialize the application when the page loads
+    document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>

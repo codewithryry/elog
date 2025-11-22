@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Flood Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .status-safe {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+        
+        .status-alert {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+        
+        .status-critical {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .glow {
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .alert-banner {
+            animation: alertPulse 3s infinite;
+        }
+        
+        @keyframes alertPulse {
+            0% { background-color: rgba(239, 68, 68, 0.1); }
+            50% { background-color: rgba(239, 68, 68, 0.2); }
+            100% { background-color: rgba(239, 68, 68, 0.1); }
+        }
+        
+        .alert-notification {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .flood-rising {
+            background: linear-gradient(90deg, #fef3c7, #fde68a);
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .sensor-data-highlight {
+            background: linear-gradient(90deg, #fef3c7, #fde68a);
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .water-level-indicator {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            background: linear-gradient(to right, #10b981, #f59e0b, #ef4444);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .water-level-marker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 4px;
+            background-color: #1f2937;
+            transform: translateX(-50%);
+        }
+        
+        .water-level-value {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background-color: #1f2937;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-weight: 600;
+            z-index: 10;
+        }
+        
+        .water-level-value::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-top: 5px solid #1f2937;
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left-color: #475569;
+        }
+        
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left-color: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar (Desktop Only) - Redesigned -->
+    <aside class="hidden md:flex w-64 sidebar-gradient text-white flex-col justify-between p-6">
+        <div>
+            <div class="flex items-center mb-10 pb-4 border-b border-gray-700">
+                <div class="w-12 h-12 rounded-lg bg-slate-700 flex items-center justify-center mr-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="white" class="w-6 h-6">
+                        <path d="M32 6L10 24h6v20h12V32h8v12h12V24h6L32 6zM8 52c3 0 5-2 8-2s5 2 8 2 5-2 8-2 5 2 8 2 5-2 8-2 5 2 8 2v4H8v-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">eLOG</h2>
+                    <p class="text-xs text-slate-400">Flood Monitoring</p>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <a href="/dashboard" class="sidebar-item active flex items-center py-3 px-4 rounded-lg text-white transition-colors">
+                    <i class="fas fa-tachometer-alt mr-3 text-slate-300"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/live" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-water mr-3 text-slate-400"></i>
+                    <span>Live Monitoring</span>
+                </a>
+                <a href="/dashboard/logs" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-list mr-3 text-slate-400"></i>
+                    <span>Flood Logs</span>
+                </a>
+                <a href="/analytics" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-chart-bar mr-3 text-slate-400"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/settings" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-cog mr-3 text-slate-400"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/about" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-info-circle mr-3 text-slate-400"></i>
+                    <span>About</span>
+                </a>
+            </nav>
+        </div>
+        <div class="mt-8">
+            <div class="flex items-center mb-4 p-3 bg-slate-800 rounded-lg">
+                <div class="w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center mr-3">
+                    <i class="fas fa-shield-alt text-slate-300"></i>
+                </div>
+                <div>
+                    <p class="text-sm font-medium">System Status</p>
+                    <p id="systemStatus" class="text-xs text-slate-400">Live - Real Time</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 text-center">© 2025 FloodMonitor Pro</p>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 overflow-auto">
+
+        <!-- Alert Banner (Shown when flood is rising) -->
+        <div id="floodRisingAlert" class="hidden alert-banner p-4 rounded-lg mb-6 border border-red-300">
+            <div class="flex items-center">
+                <div class="mr-3 text-red-500">
+                    <i class="fas fa-exclamation-triangle text-xl"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-bold text-red-700">Flood Alert: High Water Levels Detected</h3>
+                    <p class="text-red-600 text-sm mt-1">Water levels are above threshold. Take necessary precautions.</p>
+                </div>
+                <button id="dismissAlert" class="text-red-500 hover:text-red-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 space-y-2 md:space-y-0">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Dashboard</h1>
+                <p class="text-gray-500 mt-1">Real-time flood level monitoring overview</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <a href="/analytics" class="flex items-center bg-white p-3 rounded-lg card-shadow hover:bg-blue-50 transition-colors">
+                    <i class="fas fa-chart-bar text-blue-500 mr-2"></i>
+                    <p class="text-gray-700 font-medium">View Analytics</p>
+                </a>
+                <div class="flex items-center bg-white p-3 rounded-lg card-shadow">
+                    <i class="fas fa-calendar-alt text-blue-500 mr-2"></i>
+                    <p class="text-gray-700 font-medium" id="dateToday"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div id="dashboardContent">
+            <!-- Dashboard Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Water Status</h3>
+                            <p id="waterStatusCount" class="text-3xl md:text-4xl font-bold text-green-600">--</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full status-safe flex items-center justify-center">
+                            <i class="fas fa-check text-white text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Current water status</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Soil Status</h3>
+                            <p id="soilStatusCount" class="text-3xl md:text-4xl font-bold text-yellow-500">--</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full status-alert flex items-center justify-center">
+                            <i class="fas fa-seedling text-white text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Current soil status</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Temperature</h3>
+                            <p id="temperatureCount" class="text-3xl md:text-4xl font-bold text-blue-600">--</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                            <i class="fas fa-thermometer-half text-white text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Current temperature</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-5 rounded-xl card-shadow fade-in">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-gray-500 font-semibold mb-2">Humidity</h3>
+                            <p id="humidityCount" class="text-3xl md:text-4xl font-bold text-blue-600">--</p>
+                        </div>
+                        <div class="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                            <i class="fas fa-tint text-white text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-sm text-gray-500">Current humidity</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Sensor Data Display -->
+            <div class="bg-white p-5 rounded-xl card-shadow mb-8">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fas fa-sensor text-blue-500 mr-2"></i>
+                    Current Sensor Data
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-medium text-gray-700">Water Level</h3>
+                            <span id="currentWaterLevel" class="text-blue-600 font-bold text-xl">--</span>
+                        </div>
+                        <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="waterLevelBar" class="h-full bg-blue-500 w-0"></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">Current water level status</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-medium text-gray-700">Temperature (°C)</h3>
+                            <span id="currentTemperature" class="text-blue-600 font-bold text-xl">--</span>
+                        </div>
+                        <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="temperatureBar" class="h-full bg-blue-500 w-0"></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">Current temperature</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="font-medium text-gray-700">Humidity (%)</h3>
+                            <span id="currentHumidity" class="text-blue-600 font-bold text-xl">--</span>
+                        </div>
+                        <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="humidityBar" class="h-full bg-blue-500 w-0"></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">Current humidity</p>
+                    </div>
+                </div>
+                <div class="mt-4 pt-4 border-t border-gray-200">
+                    <p class="text-sm text-gray-500" id="currentTimestamp">Last update: --</p>
+                </div>
+            </div>
+                <div class="bg-white p-5 rounded-xl card-shadow">
+                    <h2 class="text-xl font-semibold mb-4 flex items-center">
+                        <i class="fas fa-chart-line text-blue-500 mr-2"></i>
+                        System Overview
+                    </h2>
+                    <div class="space-y-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium text-gray-700">Water Flood Trend</h3>
+                                <span id="trendIndicator" class="text-gray-500 font-medium">--</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="trendBar" class="h-full bg-gray-400 w-0"></div>
+                            </div>
+                            <p id="trendText" class="text-sm text-gray-500 mt-2">Analyzing water flood trends</p>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium text-gray-700">Firebase Connection</h3>
+                                <span id="firebaseConnectionStatus" class="text-green-500 font-medium">Connected</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="firebaseConnectionBar" class="h-full bg-green-500 w-full"></div>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-2">Database connection status</p>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="flex justify-between items-center mb-2">
+                                <h3 class="font-medium text-gray-700">System Uptime</h3>
+                                <span id="uptimeIndicator" class="text-green-500 font-medium">100%</span>
+                            </div>
+                            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div id="uptimeBar" class="h-full bg-green-500 w-full"></div>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-2">System reliability</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <br>
+            <!-- Quick Actions -->
+            <div class="bg-white p-5 rounded-xl card-shadow">
+                <h2 class="text-xl font-semibold mb-4 flex items-center">
+                    <i class="fas fa-bolt text-yellow-500 mr-2"></i>
+                    Quick Actions
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <a href="/live" class="bg-blue-50 p-4 rounded-lg border border-blue-200 hover:bg-blue-100 transition-colors text-center">
+                        <div class="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-water text-white text-lg"></i>
+                        </div>
+                        <h3 class="font-medium text-gray-700">Live Monitoring</h3>
+                        <p class="text-sm text-gray-500 mt-1">Real-time data view</p>
+                    </a>
+                    
+                    <a href="/dashboard/logs" class="bg-green-50 p-4 rounded-lg border border-green-200 hover:bg-green-100 transition-colors text-center">
+                        <div class="w-12 h-12 rounded-full bg-green-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-list text-white text-lg"></i>
+                        </div>
+                        <h3 class="font-medium text-gray-700">View Logs</h3>
+                        <p class="text-sm text-gray-500 mt-1">Historical data</p>
+                    </a>
+                    
+                    <a href="/analytics" class="bg-purple-50 p-4 rounded-lg border border-purple-200 hover:bg-purple-100 transition-colors text-center">
+                        <div class="w-12 h-12 rounded-full bg-purple-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-chart-bar text-white text-lg"></i>
+                        </div>
+                        <h3 class="font-medium text-gray-700">Analytics</h3>
+                        <p class="text-sm text-gray-500 mt-1">Data insights</p>
+                    </a>
+                    
+                    <a href="/settings" class="bg-gray-50 p-4 rounded-lg border border-gray-200 hover:bg-gray-100 transition-colors text-center">
+                        <div class="w-12 h-12 rounded-full bg-gray-500 flex items-center justify-center mx-auto mb-3">
+                            <i class="fas fa-cog text-white text-lg"></i>
+                        </div>
+                        <h3 class="font-medium text-gray-700">Settings</h3>
+                        <p class="text-sm text-gray-500 mt-1">System configuration</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Alert Notification (Shown when flood is rising) -->
+    <div id="alertNotification" class="fixed top-4 right-4 bg-red-500 text-white p-4 rounded-lg shadow-lg z-50 hidden alert-notification max-w-sm">
+        <div class="flex items-start">
+            <div class="mr-3">
+                <i class="fas fa-bell text-xl"></i>
+            </div>
+            <div>
+                <h3 class="font-bold">Flood Alert!</h3>
+                <p class="text-sm mt-1">High water levels detected.</p>
+            </div>
+            <button id="closeNotification" class="ml-4 text-white hover:text-gray-200">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Audio Alert Element -->
+    <audio id="alertAudio" preload="auto">
+       <source src="/alert.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDFgXQoMGg3qGfpvtJpoP_dNceZxy9RyfE",
+            authDomain: "floodmonitoringsystem123.firebaseapp.com",
+            projectId: "floodmonitoringsystem123",
+            storageBucket: "floodmonitoringsystem123.firebasestorage.app",
+            messagingSenderId: "38855245145",
+            appId: "1:38855245145:web:e75a5fe505b7f1a8202048",
+            measurementId: "G-FRK8368YYN",
+            databaseURL: "https://floodmonitoringsystem123-default-rtdb.firebaseio.com"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global variables
+        let floodData = [];
+        let currentData = null;
+        let unsubscribe = null;
+        let wasHighStatus = false;
+        let isFirebaseConnected = false;
+        let connectionCheckInterval = null;
+
+        // Date
+        document.getElementById("dateToday").textContent = new Date().toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+
+        // Initialize the application
+        function initApp() {
+            console.log("Initializing Flood Monitoring Dashboard...");
+            loadFirestoreData();
+            startConnectionMonitoring();
+        }
+
+        // Load data from Firestore
+        function loadFirestoreData() {
+            try {
+                console.log("Connecting to Firestore...");
+                
+                unsubscribe = db.collection("floodData")
+                    .orderBy("timestamp", "desc")
+                    .limit(50)
+                    .onSnapshot(
+                        (snapshot) => {
+                            console.log(`Received ${snapshot.size} documents from Firestore`);
+                            
+                            floodData = [];
+                            snapshot.forEach(doc => {
+                                const data = doc.data();
+                                data.id = doc.id;
+                                floodData.push(data);
+                            });
+                            
+                            document.getElementById("systemStatus").textContent = "Live - Real Time";
+                            updateFirebaseConnectionStatus(true);
+                            updateDashboard();
+                        },
+                        (error) => {
+                            console.error("Error loading Firestore data:", error);
+                            document.getElementById("systemStatus").textContent = "Connection Error";
+                            updateFirebaseConnectionStatus(false);
+                        }
+                    );
+                    
+            } catch (error) {
+                console.error("Error initializing Firestore:", error);
+                updateFirebaseConnectionStatus(false);
+            }
+        }
+
+        // Monitor Firebase connection status
+        function startConnectionMonitoring() {
+            connectionCheckInterval = setInterval(() => {
+                if (unsubscribe) {
+                    // If we have an active subscription, connection is good
+                    updateFirebaseConnectionStatus(true);
+                } else {
+                    updateFirebaseConnectionStatus(false);
+                }
+            }, 5000);
+        }
+
+        // Update Firebase connection status display
+        function updateFirebaseConnectionStatus(connected) {
+            isFirebaseConnected = connected;
+            const statusElement = document.getElementById("firebaseConnectionStatus");
+            const barElement = document.getElementById("firebaseConnectionBar");
+            
+            if (connected) {
+                statusElement.textContent = "Connected";
+                statusElement.className = "text-green-500 font-medium";
+                barElement.className = "h-full bg-green-500 w-full";
+            } else {
+                statusElement.textContent = "Disconnected";
+                statusElement.className = "text-red-500 font-medium";
+                barElement.className = "h-full bg-red-500 w-full";
+            }
+        }
+
+        function updateDashboard() {
+            if (floodData.length === 0) {
+                console.log("No data available");
+                return;
+            }
+            
+            currentData = floodData[0];
+            console.log("Current data:", currentData);
+            
+            // Update current sensor data display
+            document.getElementById("currentWaterLevel").textContent = currentData.water_level_cm?.toFixed(2) || "--";
+            document.getElementById("currentTemperature").textContent = currentData.temperature?.toFixed(1) || "--";
+            document.getElementById("currentHumidity").textContent = currentData.humidity?.toFixed(1) || "--";
+            document.getElementById("currentTimestamp").textContent = `Last update: ${currentData.timestamp || "--"}`;
+            
+            // Update progress bars for current data
+            const waterLevelPercent = currentData.water_level_cm ? Math.min(currentData.water_level_cm / 60 * 100, 100) : 0;
+            const temperaturePercent = currentData.temperature ? Math.min(currentData.temperature / 50 * 100, 100) : 0;
+            const humidityPercent = currentData.humidity ? Math.min(currentData.humidity, 100) : 0;
+            
+            document.getElementById("waterLevelBar").style.width = `${waterLevelPercent}%`;
+            document.getElementById("temperatureBar").style.width = `${temperaturePercent}%`;
+            document.getElementById("humidityBar").style.width = `${humidityPercent}%`;
+            
+            // Update dashboard cards with current values
+            document.getElementById("waterStatusCount").textContent = currentData.water_status || "--";
+            document.getElementById("soilStatusCount").textContent = currentData.soil_status || "--";
+            document.getElementById("temperatureCount").textContent = currentData.temperature ? `${currentData.temperature.toFixed(1)}°C` : "--";
+            document.getElementById("humidityCount").textContent = currentData.humidity ? `${currentData.humidity.toFixed(1)}%` : "--";
+            
+            // Update trend indicator
+            const trendIndicator = document.getElementById("trendIndicator");
+            const trendBar = document.getElementById("trendBar");
+            const trendText = document.getElementById("trendText");
+            
+            // Check if water level is high based on your new data structure
+            if (currentData.water_status === "HIGH" || currentData.water_level_cm > 30) {
+                trendIndicator.innerHTML = '<i class="fas fa-arrow-up mr-1"></i> Rising';
+                trendIndicator.className = "text-red-500 font-medium";
+                trendBar.className = "h-full bg-red-500";
+                trendBar.style.width = "75%";
+                trendText.textContent = "High water levels detected";
+            } else {
+                trendIndicator.innerHTML = '<i class="fas fa-check mr-1"></i> Stable';
+                trendIndicator.className = "text-green-500 font-medium";
+                trendBar.className = "h-full bg-green-500";
+                trendBar.style.width = "25%";
+                trendText.textContent = "Water levels are stable";
+            }
+            
+            // Update water level indicator
+            updateWaterLevelIndicator();
+            
+            // Check for alerts
+            checkAlerts();
+        }
+
+        function updateWaterLevelIndicator() {
+            const currentLevelIndicator = document.getElementById("currentLevelIndicator");
+            
+            if (currentData && currentData.water_level_cm) {
+                const waterLevel = currentData.water_level_cm;
+                
+                // Position the indicator based on water level
+                // Higher water level = more critical = further to the right
+                let positionPercentage;
+                if (waterLevel <= 20) {
+                    positionPercentage = 25; // Safe - left side
+                    currentLevelIndicator.style.backgroundColor = "#10b981";
+                } else if (waterLevel <= 40) {
+                    positionPercentage = 50; // Alert - middle
+                    currentLevelIndicator.style.backgroundColor = "#f59e0b";
+                } else {
+                    positionPercentage = 75; // Critical - right side
+                    currentLevelIndicator.style.backgroundColor = "#ef4444";
+                }
+                
+                currentLevelIndicator.textContent = `${waterLevel.toFixed(1)} cm`;
+                currentLevelIndicator.style.left = `${positionPercentage}%`;
+            } else {
+                currentLevelIndicator.textContent = "--";
+                currentLevelIndicator.style.left = "0%";
+            }
+        }
+
+        function checkAlerts() {
+            // Check if water level is high based on your new data structure
+            const isHighWaterLevel = currentData && 
+                (currentData.water_status === "HIGH" || currentData.water_level_cm > 30);
+            
+            if (isHighWaterLevel) {
+                if (!wasHighStatus) {
+                    activateFloodAlert();
+                    wasHighStatus = true;
+                }
+            } else {
+                wasHighStatus = false;
+                deactivateFloodAlert();
+            }
+        }
+
+        // Flood Alert Functions
+        function activateFloodAlert() {
+            document.getElementById("floodRisingAlert").classList.remove("hidden");
+            document.getElementById("alertNotification").classList.remove("hidden");
+            playAlertSound();
+            
+            setTimeout(() => {
+                document.getElementById("alertNotification").classList.add("hidden");
+            }, 10000);
+        }
+
+        function deactivateFloodAlert() {
+            document.getElementById("floodRisingAlert").classList.add("hidden");
+            document.getElementById("alertNotification").classList.add("hidden");
+            stopAlertSound();
+        }
+
+        // Audio Alert Functions
+        function playAlertSound() {
+            const alertAudio = document.getElementById("alertAudio");
+            alertAudio.currentTime = 0;
+            alertAudio.play().catch(error => {
+                console.log("Audio play failed:", error);
+            });
+        }
+
+        function stopAlertSound() {
+            const alertAudio = document.getElementById("alertAudio");
+            alertAudio.pause();
+            alertAudio.currentTime = 0;
+        }
+
+        // Alert Dismissal
+        document.getElementById("dismissAlert").addEventListener("click", deactivateFloodAlert);
+        document.getElementById("closeNotification").addEventListener("click", () => {
+            document.getElementById("alertNotification").classList.add("hidden");
+            stopAlertSound();
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (unsubscribe) {
+                unsubscribe();
+            }
+            if (connectionCheckInterval) {
+                clearInterval(connectionCheckInterval);
+            }
+        });
+
+        // Initialize the application when the page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>

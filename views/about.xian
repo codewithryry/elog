@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - eLOG Flood Monitoring System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .sidebar-gradient {
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #0f172a, #475569);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #475569, #334155);
+            color: white;
+            font-size: 28px;
+        }
+        
+        .team-member {
+            transition: transform 0.3s ease;
+        }
+        
+        .team-member:hover {
+            transform: translateY(-5px);
+        }
+        
+        .tech-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            background: white;
+            color: #475569;
+            font-size: 28px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .team-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 32px;
+            color: white;
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+        }
+        
+        .sidebar-item:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-left-color: #475569;
+        }
+        
+        .sidebar-item.active {
+            background-color: rgba(255, 255, 255, 0.08);
+            border-left-color: #94a3b8;
+        }
+        
+        .sensor-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid;
+        }
+        
+        .sensor-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .water-sensor {
+            border-left-color: #3b82f6;
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+        }
+        
+        .soil-sensor {
+            border-left-color: #f59e0b;
+            background: linear-gradient(135deg, #fef3c7, #fffbeb);
+        }
+        
+        .temp-humidity-sensor {
+            border-left-color: #10b981;
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar (Desktop Only) - Redesigned -->
+    <aside class="hidden md:flex w-64 sidebar-gradient text-white flex-col justify-between p-6">
+        <div>
+            <div class="flex items-center mb-10 pb-4 border-b border-gray-700">
+                <div class="w-12 h-12 rounded-lg bg-slate-700 flex items-center justify-center mr-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="white" class="w-6 h-6">
+                        <path d="M32 6L10 24h6v20h12V32h8v12h12V24h6L32 6zM8 52c3 0 5-2 8-2s5 2 8 2 5-2 8-2 5 2 8 2 5-2 8-2 5 2 8 2v4H8v-4z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold">eLOG</h2>
+                    <p class="text-xs text-slate-400">Flood Monitoring</p>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <a href="/dashboard" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-tachometer-alt mr-3 text-slate-400"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/live" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-water mr-3 text-slate-400"></i>
+                    <span>Live Monitoring</span>
+                </a>
+                <a href="/dashboard/logs" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-list mr-3 text-slate-400"></i>
+                    <span>Flood Logs</span>
+                </a>
+                <a href="/analytics" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-chart-bar mr-3 text-slate-400"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/ai-analytics" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-brain mr-3 text-slate-400"></i>
+                    <span>AI Analytics</span>
+                </a>
+                <a href="/settings" class="sidebar-item flex items-center py-3 px-4 rounded-lg text-slate-300 transition-colors">
+                    <i class="fas fa-cog mr-3 text-slate-400"></i>
+                    <span>Settings</span>
+                </a>
+                <a href="/about" class="sidebar-item active flex items-center py-3 px-4 rounded-lg text-white transition-colors">
+                    <i class="fas fa-info-circle mr-3 text-slate-300"></i>
+                    <span>About</span>
+                </a>
+            </nav>
+        </div>
+        <div class="mt-8">
+            <p class="text-xs text-slate-500 text-center">© 2025 FloodMonitor Pro</p>
+        </div>
+    </aside>
+
+    <!-- Topbar (Mobile Only) -->
+    <header class="md:hidden sidebar-gradient text-white flex justify-between items-center p-4 sticky top-0 z-10">
+        <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center mr-2">
+                <i class="fas fa-water text-white text-sm"></i>
+            </div>
+            <h1 class="text-lg font-semibold">eLOG</h1>
+        </div>
+        <a href="/settings" class="bg-slate-700 px-3 py-2 rounded-lg text-sm">
+            <i class="fas fa-cog"></i>
+        </a>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 md:p-6 overflow-auto">
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-8">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800">About</h1>
+                <p class="text-gray-500 mt-1">Advanced Environmental Monitoring and Early Warning System</p>
+            </div>
+            <div class="flex items-center space-x-3 mt-4 md:mt-0">
+                <div class="flex items-center bg-white p-3 rounded-lg card-shadow">
+                    <i class="fas fa-calendar-alt text-slate-600 mr-2"></i>
+                    <p class="text-gray-700 font-medium" id="dateToday"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- About Content -->
+        <div class="space-y-8">
+
+            <!-- How It Works -->
+            <div class="bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">How Our System Works</h2>
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="md:w-1/2 mb-6 md:mb-0 md:pr-6">
+                        <div class="space-y-6">
+                            <div class="flex">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white font-bold mr-4">1</div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Multi-Sensor Deployment</h3>
+                                    <p class="text-gray-600">Three specialized sensors are strategically deployed in flood-prone areas to monitor different environmental factors.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white font-bold mr-4">2</div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Comprehensive Data Collection</h3>
+                                    <p class="text-gray-600">Sensors continuously collect water presence, soil moisture, temperature, and humidity data, transmitting it to our cloud platform.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white font-bold mr-4">3</div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Intelligent Data Processing</h3>
+                                    <p class="text-gray-600">Our AI system analyzes multiple data streams, identifies patterns, and correlates environmental factors to detect flood risks.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex">
+                                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center text-white font-bold mr-4">4</div>
+                                <div>
+                                    <h3 class="text-lg font-semibold text-gray-800 mb-1">Multi-Stage Alert System</h3>
+                                    <p class="text-gray-600">When thresholds are exceeded, automated alerts are generated with different urgency levels based on sensor readings.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2">
+                        <div class="bg-slate-50 p-6 rounded-lg">
+                            <img src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1000&q=80" 
+                                 alt="Flood Monitoring System" class="w-full h-64 object-cover rounded-lg">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Section -->
+            <div class="bg-white p-6 rounded-xl card-shadow">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Group 4</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- Team Member 1 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Reymel Mislang</h3>
+                        <p class="text-slate-600 font-medium mb-2">Project Lead & Hardware Specialist</p>
+                    </div>
+                    
+                    <!-- Team Member 2 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Julius Castilio</h3>
+                        <p class="text-slate-600 font-medium mb-2">Leader</p>
+                    </div>
+                    
+                    <!-- Team Member 3 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Mathew Balinton</h3>
+                        <p class="text-slate-600 font-medium mb-2">UI/UX Designer</p>
+                    </div>
+                    
+                    <!-- Team Member 4 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Gwyneth Valerie Brucal</h3>
+                        <p class="text-slate-600 font-medium mb-2">UI/UX Designer</p>
+                    </div>
+                    
+                    <!-- Team Member 5 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Rhaj Sapico</h3>
+                        <p class="text-slate-600 font-medium mb-2">UI/UX Designer</p>
+                    </div>
+                    
+                    <!-- Team Member 6 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Haryln Nebreja</h3>
+                        <p class="text-slate-600 font-medium mb-2">Hardware Specialist</p>
+                    </div>
+                    
+                    <!-- Team Member 7 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Emmanuel Calica</h3>
+                        <p class="text-slate-600 font-medium mb-2">Quality Assurance</p>
+                    </div>
+                    
+                    <!-- Team Member 8 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Jamaica Tupaz Mistiola</h3>
+                        <p class="text-slate-600 font-medium mb-2">Designer</p>
+                    </div>
+                    
+                    <!-- Team Member 9 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Jenilyn Zaulda</h3>
+                        <p class="text-slate-600 font-medium mb-2">Designer</p>
+                    </div>
+                    
+                    <!-- Team Member 10 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Lyndsay Anne Cleofe</h3>
+                        <p class="text-slate-600 font-medium mb-2">Designer & Hardware Specialist</p>
+                    </div>
+                    
+                    <!-- Team Member 11 -->
+                    <div class="team-member bg-slate-50 p-6 rounded-lg text-center">
+                        <div class="team-avatar bg-gradient-to-r from-slate-600 to-slate-800">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-800">Laireen Mae Abrigante</h3>
+                        <p class="text-slate-600 font-medium mb-2">Designer</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Bottom Navigation (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white text-gray-700 flex justify-around p-3 border-t border-gray-200">
+        <a href="/dashboard" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-tachometer-alt text-lg mb-1"></i>
+            <span class="text-xs">Dashboard</span>
+        </a>
+        <a href="/live" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-water text-lg mb-1"></i>
+            <span class="text-xs">Live</span>
+        </a>
+        <a href="/dashboard/logs" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg hover:bg-gray-100">
+            <i class="fas fa-list text-lg mb-1"></i>
+            <span class="text-xs">Logs</span>
+        </a>
+        <a href="/about" class="flex flex-col items-center text-sm py-1 px-3 rounded-lg bg-slate-100 text-slate-700">
+            <i class="fas fa-info-circle text-lg mb-1"></i>
+            <span class="text-xs">About</span>
+        </a>
+    </nav>
+
+    <script>
+        // Set current date
+        document.getElementById("dateToday").textContent = new Date().toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+
+        // Add fade-in animation to elements when they come into view
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('fade-in');
+                }
+            });
+        }, observerOptions);
+
+        // Observe all feature cards and team members
+        document.querySelectorAll('.feature-icon, .team-member, .sensor-card').forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
